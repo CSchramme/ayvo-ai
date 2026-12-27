@@ -2,8 +2,10 @@
 /* Einmal selbst ausführen: node scripts/vercel-einrichten.js
    Fragt nach deinem Admin-Passwort, erzeugt APP_SECRET und legt beides bei Vercel ab. Nichts davon wird gespeichert oder angezeigt. */
 const crypto = require('crypto'), readline = require('readline'), { execSync } = require('child_process');
+/* Global installierte Befehle findet nicht jedes Fenster, darum den npm-Ordner selbst dazunehmen */
+const path = require('path'); if (process.platform === 'win32') process.env.PATH = path.join(process.env.APPDATA, 'npm') + ';' + process.env.PATH;
 const frage = t => new Promise(ok => { const r = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true }); r.question(t, a => { r.close(); process.stdout.write('\n'); ok(a); }); r._writeToOutput = s => { if (s.includes(t)) r.output.write(t); }; });
-const da = () => { try { return execSync('vercel env ls production', { stdio: ['ignore', 'pipe', 'pipe'] }).toString(); } catch { return ''; } };
+const da = () => { return execSync('vercel env ls production', { stdio: ['ignore', 'pipe', 'pipe'] }).toString(); };
 const setze = (name, wert) => execSync(`vercel env add ${name} production --sensitive --force`, { input: wert, stdio: ['pipe', 'inherit', 'inherit'] });
 (async () => {
   const pw = await frage('Neues Admin-Passwort (mindestens 10 Zeichen, die Eingabe bleibt unsichtbar): ');
