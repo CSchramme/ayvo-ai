@@ -58,13 +58,13 @@ window.Admin = (() => {
   }
   function selbstKarte() {
     const x = d.dauer, l = x.lage, extra = x.an && x.hatKey, wer = l && [l.schrieb && 'geschrieben von ' + l.schrieb, l.pruefte && 'geprüft von ' + l.pruefte].filter(Boolean).join(', ');
-    const werte = { selbst: x.selbst, an: x.an, themen: x.themen.join('\n'), limit: x.limit, key: '' };
+    const werte = { selbst: x.selbst, an: x.an, themen: x.themen.join('\n'), seiten: x.seiten.join('\n'), limit: x.limit, key: '' };
     const jetzt = (x.selbst || x.hatKey) && knopf('Jetzt eine Runde', async ev => { const k = ev.currentTarget; k.disabled = true; k.textContent = 'Lernt, dauert bis zu vier Minuten'; try { const r = await ruf('/api/admin/dauerjetzt', {}); hinweis(`${z(r.neu)} neue Einträge. ${r.text || ''}`.trim()); } catch (e) { fehler(e); } try { await neu(); } catch { } k.disabled = false; k.textContent = 'Jetzt eine Runde'; });
-    return funktion('selbst', 'Ayvo lernt von allein aus Wikipedia, auch wenn keine Seite offen ist. Dafür braucht es keinen Schlüssel.',
+    return funktion('selbst', 'Ayvo lernt von allein aus Wikipedia und deinen Webseiten, auch wenn keine Seite offen ist. Dafür braucht es keinen Schlüssel.',
       sofort('Selbstlernen', istAn().selbst, an => speichern('dauer', { ...werte, selbst: an, an: an && x.an })),
       el('p', { role: 'status' }, !istAn().selbst ? 'Gerade aus.' : `Heute ${z(x.neu)} neue Einträge, insgesamt ${z(x.gesamt)}.` + (extra ? ` ${z(x.heute)} von ${z(x.limit)} Anfragen.` : '')),
       l && el('div.zeile', {}, el('div', {}, el('b', {}, 'Letzte Runde ' + zeit(l.am)), el('small', {}, [`${z(l.neu)} neu, ${z(l.verworfen)} aussortiert`, wer].filter(Boolean).join(', ')), l.text && el('small', {}, l.text)), el('span.marker' + (l.ok ? '' : '.wartet'), {}, l.ok ? 'Läuft' : 'Achtung')),
-      formular(f => speichern('dauer', { ...f, selbst: x.selbst, an: !!f.an }), feld('Themen, eins je Zeile', el('textarea', { name: 'themen', required: true, maxLength: 800, value: x.themen.join('\n') })),
+      formular(f => speichern('dauer', { ...f, selbst: x.selbst, an: !!f.an }), feld('Themen, eins je Zeile', el('textarea', { name: 'themen', required: true, maxLength: 800, value: x.themen.join('\n') })), feld('Webseiten, eine je Zeile (jede wird einmal am Tag gelesen)', el('textarea', { name: 'seiten', maxLength: 6000, placeholder: 'https://www.beispiel.de/seite', value: x.seiten.join('\n') })),
         eigen('selbst', el('p', {}, 'Ein kleines Modell schreibt Fragen und Antworten, ein größeres prüft sie. Den Gratis-Schlüssel gibt es auf openrouter.ai, das Konto muss ein Erwachsener anlegen.'), schalter('an', 'Zusätzliche Modelle benutzen', x.an), geheim(x.hatKey ? 'Schlüssel von OpenRouter (gespeichert, leer lassen zum Behalten)' : 'Schlüssel von OpenRouter', 400), zahlFeld('Höchstens Anfragen am Tag', x.limit, 1000)),
         el('div.reihe.rechts', {}, jetzt, senden('Speichern'))));
   }

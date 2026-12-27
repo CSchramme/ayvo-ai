@@ -59,3 +59,11 @@ test('Ohne Netz: Fehler, Frage bleibt offen; selbst aus: nichts wird gesucht', a
   const r = await dauer.lauf({ sofort: true }); assert.ok(r.fehler); assert.equal(r.neu, 0); assert.ok(!(await sp.hole(true)).offen[0].gesucht);
   await stelle({ an: false }); wiki = () => assert.fail('keine Suche erwartet'); assert.equal((await dauer.lauf({ sofort: true })).neu, 0); assert.equal(dauer.lage((await sp.hole()).dauer).selbst, false);
 });
+test('Webseiten: werden gelernt, höchstens einmal am Tag, neue Fassung ersetzt die alte', async () => {
+  const seite = require('../src/seite'), echt = seite.lies; let text = 'Der Verein Zwirbelholz trifft sich jeden Dienstag im Keller.', n = 0; seite.lies = async u => { n++; return { url: u, titel: 'Zwirbelholz', text }; };
+  try {
+    await stelle({ an: false, key: '', selbst: true, themen: [], seiten: ['https://zwirbel.example/treffen'] }); let r = await dauer.lauf({ sofort: true }); assert.equal(r.neu, 1, r.text); assert.ok(r.trainiert > 0); assert.match(hirn.antworte('Was ist Zwirbelholz?').antwort, /Dienstag[\s\S]*Quelle: https/);
+    await sp.aendere(d => { d.dauer.zuletzt = undefined; }); await dauer.lauf(); assert.equal(n, 1);
+    text = 'Der Verein Zwirbelholz trifft sich jetzt jeden Freitag im Garten.'; r = await dauer.lauf({ sofort: true }); assert.equal(r.neu, 1); const d = await sp.hole(true), l = d.eintraege.filter(e => e.auto === 'webseite'); assert.equal(l.length, 1); assert.match(l[0].antwort, /Freitag/);
+  } finally { seite.lies = echt; }
+});
