@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0c0c">
+<meta name="robots" content="noindex">
+<title>Ayvo KI</title>
+<link rel="icon" href="/geist.svg">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+<script src="/dateien.js" defer></script>
+<script src="/bilder.js" defer></script>
+<script src="/anhang.js" defer></script>
+<script src="/schnell.js" defer></script>
+<script src="/auto.js" defer></script>
+<script src="/admin.js" defer></script>
+</head>
+<body>
+<aside id="leiste" aria-label="Menü">
+  <div class="marke"><img src="/geist.svg" alt="" width="22" height="20"><b>Ayvo</b><span class="plakette">KI</span><button class="nackt" id="zu" aria-label="Menü schließen"></button></div>
+  <button class="neu" id="neu"><span>Neuer Chat</span><kbd>Strg K</kbd></button>
+  <label class="suche" id="sucheFeld"><input id="suche" type="search" placeholder="Suche" aria-label="Chats durchsuchen" autocomplete="off"></label>
+  <nav id="chats" aria-label="Deine Chats"></nav>
+  <a class="panel" id="panel" href="/admin" hidden><i id="schild"></i><span><b>Admin-Panel</b><small>Steuerzentrale</small></span></a>
+  <a class="anmelden" id="anmelden" href="/admin">Admin-Anmeldung</a>
+</aside>
+<div id="schleier"></div>
+<div id="haupt">
+  <header><button class="nackt" id="auf" aria-label="Menü öffnen"></button><b>Ayvo</b><span class="plakette">2.0</span><div id="ansage" role="status" hidden></div></header>
+  <main id="inhalt"></main>
+</div>
+<section id="ansicht" aria-label="Datei" hidden></section>
+<div id="hinweis" role="alert"></div>
+<noscript>Bitte schalte JavaScript ein, um Ayvo zu nutzen.</noscript>
+</body>
+</html>

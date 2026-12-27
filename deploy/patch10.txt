@@ -1,0 +1,200 @@
+§§src/app.js c0f7f5c42e7dc73ab25a717f686059b5f3762de2
+§344 0
+'), bild = require('./bild
+§5448 0
+bild: 0, 
+§5768 0
+frei.bild && !
+§6026 0
+ = 0; n.bildHeute
+§6343 0
+bild = (n.bild || 0) + p.bild; n.bildHeute = (n.bildHeute || 0) + p.bild; n.
+§6572 0
+', 'bild
+§9258 0
+/* Bilder: gewählt im Chat, oder im Text deutlich gewünscht ("Mal mir ein Bild von ..."), oder eine Änderung am Bild davor */
+const BILDTEXT = 'Hier ist dein Bild.', BILD = /(^|\s)(mal|zeichne?|mach|erstell|generier|erzeug|gestalte?|entwirf|will|möchte|brauch|hätte)\S*\s([^.?!]*\s)?(bild|foto|gemälde|illustration|zeichnung|wallpaper|hintergrundbild|poster)(?![\wäöüß])/i;
+const bildHeute = d => (d.nutzung.tag === tagHeute() ? d.nutzung.bildHeute || 0 : 0) + frei.bild, bildAn = d => !!(d.bild.an && d.bild.konto && d.bild.key && d.gross.an && d.gross.url);
+/* "Wie mache ich ein Foto?" oder "Ich will ein Bild aufhängen" ist kein Malauftrag */
+const KEIN_BILD = /^\s*(wie|was|warum|wieso|weshalb|wo|womit|wann|wer|welche\S*|darf|soll)\s|(aufhäng|aufzuhäng|bearbeit|druck|speicher|hochlad|hochzulad|verschick|schick|send|lösch|scann|zuschneid|verkleiner|einfüg)/i;
+const willBild = (frage, verlauf) => BILD.test(frage) && !KEIN_BILD.test(frage) && !/(^|[\s"(-])(html|web ?seite|website|homepage|svg|word\S*|pdf|excel\S*|zip)(?![\wäöüß])/i.test(frage) || [...verlauf].reverse().find(m => m.role === 'assistant')?.content === BILDTEXT && AENDERE.test(frage);
+async function malen(req, d, frage, verlauf, admin) {
+  const sag = antwort => ({ antwort, quelle: 'keine', bereich: 'bild', sicherheit: 0 });
+  if (!bildAn(d)) return sag('Bilder sind noch nicht eingerichtet.' + (admin ? ' Das geht im KI-Labor unter „Bilder“.' : ''));
+  const wer = an.ip(req); if (an.zuViel('b' + wer, 4, 60e3)) return sag('Das waren viele Bilder auf einmal. Warte eine Minute.');
+  if (an.zuViel('bt' + wer, admin ? 300 : 15, 864e5) || bildHeute(d) >= d.bild.limit) return sag('Für heute sind die Bilder aufgebraucht. Morgen geht es weiter.');
+  frei.bild++;
+  try {
+    const beginn = Date.now(), prompt = await bild.beschreibe(d.gross, frage, verlauf.filter(m => m.role === 'user').map(m => m.content)), b = await bild.male(d.bild, prompt, bild.masse(frage));
+    console.log('[bild]', JSON.stringify({ fertig: Date.now() - beginn, kb: Math.round(b.length / 1365) })); return { antwort: BILDTEXT, bild: b, quelle: 'bild', bereich: 'bild', sicherheit: 1 };
+  } catch (e) { if (frei.bild) frei.bild--; if (e.limit) return sag(`Das Gratis-Limit vom großen Modell ist gerade erreicht. ${warten(e.warte)} und versuch es noch einmal.`); if (!e.code) console.error('[bild]', e.message); return sag(Number.isInteger(e.code) ? e.message : 'Das Bild hat gerade nicht geklappt. Versuch es gleich noch einmal.'); }
+}
+const modusVon = v => ['schnell', 'denken'].includes(v) ? v : 'mittel';
+
+§9325 0
+, modus = 'mittel'
+§9927 13
+(d.gross.immer || modus === 'denken')
+§10623 0
+, modus
+§11021 0
+modus, 
+§11212 0
+ if (modus === 'mittel')
+§11527 0
+if (modus === 'mittel') 
+§11624 0
+, modus
+§18668 0
+bild: b => sp.aendere(d => {
+    const konto = String(b.konto || '').trim(), neu = typeof b.key === 'string' ? b.key.trim() : ''; if (konto && !bild.KONTO.test(konto)) throw new Halt(400, 'Die Konto-ID hat 32 Zeichen, nur Ziffern und die Buchstaben a bis f.');
+    if (neu && !/^[\x21-\x7e]{20,300}$/.test(neu)) throw new Halt(400, 'Der Schlüssel sieht nicht richtig aus.'); const key = neu || (d.bild.konto === konto ? d.bild.key : '');
+    if (b.an === true && (!konto || !key)) throw new Halt(400, 'Trag Konto-ID und Schlüssel ein.'); d.bild = { an: b.an === true, konto, key, limit: grenze(b.limit, 90, 1, 5000) }; log(d, 'Bilder ' + (b.an === true ? 'eingeschaltet' : 'ausgeschaltet')); return {};
+  }),
+  async bildtest() { const d = await sp.hole(true); try { const b = await bild.male(d.bild, 'A small friendly white ghost with sunglasses waving, dark background, soft golden light, clean 3D illustration'); frei.bild++; return { bild: b }; } catch (e) { throw new Halt(502, e.message); } },
+  
+§18909 27
+mehr = gross.modelle({ ...d.gross, ersatz: true }).filter(m => m !== d.gross.modell
+§19061 20
+mehr.length && { ersatz: (await Promise.all(mehr.map(m =>
+§19110 102
+m }).then(() => `${m.split('/').pop()} antwortet auch.`, x => `${m.split('/').pop()} klappt nicht: ${x.message}.`)))).join(' '
+§20579 0
+ }, bild: { an: d.bild.an, konto: d.bild.konto, limit: d.bild.limit, hatKey: !!d.bild.key, heute: bildHeute(d), gesamt: d.nutzung.bild || 0
+§22189 0
+/* Modellnamen der API und die Stufe dahinter */
+const V1 = { 'ayvo-1': 'mittel', 'ayvo-schnell': 'schnell', 'ayvo-nachdenken': 'denken' };
+
+§23106 15
+Object.keys(V1).map(id => ({ id
+§23179 1
+))
+§23289 20
+, name = typeof b.model === 'string' && Object.hasOwn(V1, b.model) ? b.model : 'ayvo-1'; let frage, verlauf, modus = V1[name]
+§23741 0
+); modus = modusVon(b.modus
+§24163 0
+, null, false, modus
+§24432 8
+name
+§26132 0
+modi: !!(d.gross.an && d.gross.url), bild: bildAn(d), 
+§27204 0
+verlauf = verlaufVon(b.verlauf); if (b.weiter !== true && (b.modus === 'bild' || bildAn(d) && willBild(frage, verlauf))) { json(res, 200, await malen(req, d, frage, verlauf, admin)); return danach(d); }
+    const 
+§27235 21
+verlauf
+§27283 0
+, modusVon(b.modus)
+§§src/gross.js d59596432936e3bd15b1054b962f669f3f23a07e
+§1444 4
+, 'openai/gpt-oss-20b']]]);
+/* Die Auswahl im Chat. Bei Groq hat jede Stufe ein eigenes Modell, anderswo denkt dasselbe Modell nur kürzer oder länger. */
+const STUFEN = new Map([['api.groq.com', { schnell: 'openai/gpt-oss-20b', denken: 'openai/gpt-oss-120b' }]]);
+const ART = { schnell: '\n\nAntworte so kurz wie möglich, meist reichen ein bis drei Sätze.', denken: '\n\nDenk gründlich nach und prüf dein Ergebnis, bevor du antwortest. Erklär den Weg dorthin verständlich, hier darf die Antwort auch länger sein.' }
+§1537 88
+modelle = (g, modus) => { const h = rechner(g), eins = STUFEN.get(h)?.[modus] || g.modell; return g.ersatz === false ? [eins] : [...new Set([eins, ...(ERSATZ.get(h) || [])])]; }, ersatzVon = g => modelle(g)[1]
+§5599 0
+, modus, rolle
+§5789 15
+liste = modelle(g, wie.modus
+§5832 56
+modell of liste) try {
+    const x = { ...g, modell },
+§6134 23
+modell !== liste[0]) wie.ersatz = modell
+§6415 0
+, denkt = wie.modus === 'denken', oss = /gpt-oss/.test(g.modell); delete wie.abgeschnitten
+§7041 5
+wie.rolle || ROLLE + (!wie.datei && ART[wie.modus] || '')
+§7552 18
+bekommen Dateien und langes Nachdenken
+§7610 18
+groq = host === 'api.groq.com', platz = !wie.datei && !denkt
+§7761 27
+Außer bei "Nachdenken" ohne langes Grübeln
+§7944 6
+denkt ? 150000 : 40000), tiefe = !denkt ? '' : wie.datei ? 'medium' : 'high'
+§8419 0
+tiefe || 
+§8452 43
+tiefe || (oss ? 'low' : 'none') }), ...(groq && (oss ? { include_reasoning: false } : denkt && { reasoning_format: 'hidden' })
+§8584 20
+`${url} ${g.modell} ${denkt}`
+§9847 0
+Object.assign(
+§9895 0
+), { naechstes: denkt }
+§10000 15
+modelle, lernbar, ERSATZ, STUFEN
+§§src/speicher.js e8557806e9a008315770c98513100f9008470b59
+§1718 0
+ }, bild: { an: false, konto: '', key: '', limit: 90
+§§web/app.js b454092c34d229f79f233755fdbfee59d0ec1a2b
+§3859 0
+Bilder.weg(c.n.map(m => m.bild).filter(Boolean)); 
+§4074 0
+;
+}
+/* Welches Modell antwortet: bleibt im Browser gemerkt */
+const MODI = { schnell: ['Schnell', 'Kurze Antworten, sofort da'], mittel: ['Mittel', 'Gut für fast alles'], denken: ['Nachdenken', 'Gründlich, dauert länger'], bild: ['Bild', 'Malt ein Bild nach deiner Beschreibung'] };
+let modus = 'mittel'; try { const m = localStorage.getItem('ayvo.modus'); if (Object.hasOwn(MODI, m)) modus = m; } catch { }
+const modi = () => { const s = App.status || {}; return [...(s.modi ? ['schnell', 'mittel', 'denken'] : []), ...(s.bild || s.admin && s.modi ? ['bild'] : [])]; }, modusJetzt = () => modi().includes(modus) ? modus : 'mittel';
+function wahl(f) {
+  const l = modi(); if (!l.length) return null; const box = el('div.modi', { role: 'radiogroup', ariaLabel: 'Modell' });
+  const zeig = () => { f.placeholder = modusJetzt() === 'bild' ? 'Beschreib dein Bild' : 'Frag Ayvo etwas'; box.replaceChildren(...l.map(k => el('label', { title: MODI[k][1] }, el('input', { type: 'radio', name: 'modus', value: k, checked: k === modusJetzt(), onchange: () => { modus = k; try { localStorage.setItem('ayvo.modus', k); } catch { } f.placeholder = k === 'bild' ? 'Beschreib dein Bild' : 'Frag Ayvo etwas'; } }), el('span', {}, MODI[k][0])))); };
+  zeig(); return box
+§4812 4
+el('div.eingang', {}, form, wahl(f))
+§4861 0
+', bild: 'Bild
+§5333 0
+modus = ''; App.
+§5536 0
+, modus: modusJetzt() === 'bild' ? 'mittel' : modusJetzt()
+§9246 0
+if (m.bild) return el('div.ki', {}, el('img', { src: '/geist.svg', alt: 'Ayvo', width: 26, height: 23 }), el('div', {}, el('p', {}, m.content), Bilder.zeige(m.bild, alle?.[i - 1]?.content || 'Bild')));
+  
+§10299 0
+s?.bild ? 'Mal ein Bild von einem Fuchs im Schnee' : 
+§11056 0
+'), App.modus === 'denken' ? el('span', {}, 'Denkt gründlich nach') : App.modus === 'bild' && el('span', {}, 'Malt dein Bild
+§13422 0
+modus = modusJetzt(); App.
+§13495 15
+, modus: App.modus }); c.n.push({ bild: a.bild && await Bilder.merke(a.bild),
+§§web/app.html d7f7b4b660035d4481bb665644acbd5597c47e09
+§393 0
+.js" defer></script>
+<script src="/bilder
+§1426 1
+9
+§§web/app.css b4405b32998dfa65eb8d85c3eb296f71195372eb
+§17406 0
+.eingang{width:100%}.unten .eingang{max-width:740px;margin:0 auto}
+.modi{display:flex;gap:4px;margin-top:9px;flex-wrap:wrap}.start .modi{justify-content:center}
+.modi label{position:relative;cursor:pointer}.modi input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.modi span{display:block;padding:6px 13px;border:1px solid var(--rand2);border-radius:99px;color:var(--grau);font-size:13px}
+.modi label:hover span{color:var(--text)}.modi input:checked+span{background:#1a160c;border-color:#57441a;color:var(--gold)}.modi input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.denkt span{margin-left:8px;color:var(--grau);font-size:13.5px;line-height:1;align-self:center}.denkt{align-items:center}
+.bildkarte{margin-top:10px;min-height:60px}.malerei{display:block;padding:0;border:1px solid var(--rand2);border-radius:14px;overflow:hidden;background:#151515;max-width:min(100%,460px)}.malerei img{display:block;width:100%;height:auto}.malerei:hover{border-color:var(--gold)}
+.bildgross{border:0;background:none;padding:0;margin:auto;max-width:94vw;max-height:94vh;text-align:center}.bildgross::backdrop{background:rgba(0,0,0,.86)}.bildgross img{display:block;max-width:94vw;max-height:84vh;border-radius:12px;margin:0 auto 12px}
+
+§§web/admin.js 0f7e18ac1f2d1613192a26097ba304a1a2545666
+§4399 0
+, [d.bild.an ? z(d.bild.heute) : 'Aus', d.bild.an ? `Bilder heute, ${z(d.bild.gesamt)} insgesamt` : 'Bilder, im KI-Labor einschalten']
+§4497 0
+;
+  }
+  function bildFeld() {
+    const b = d.bild, probe = el('div');
+    return [formular(async f => tu('bild', { ...f, an: !!f.an }, 'Gespeichert'), schalter('an', 'Einschalten', b.an), feld('Konto-ID von Cloudflare', el('input', { name: 'konto', maxLength: 32, autocomplete: 'off', value: b.konto })), feld(b.hatKey ? 'API-Token (gespeichert, leer lassen zum Behalten)' : 'API-Token mit dem Recht „Workers AI“', el('input', { name: 'key', type: 'password', maxLength: 300, autocomplete: 'off' })), feld('Höchstens Bilder am Tag', el('input', { name: 'limit', type: 'number', min: 1, max: 5000, value: b.limit })),
+      el('div.reihe.rechts', {}, knopf('Testbild malen', async ev => { const k = ev.currentTarget; k.disabled = true; probe.replaceChildren(el('p', {}, 'Malt.')); try { probe.replaceChildren(...Bilder.karte((await ruf('/api/admin/bildtest', {})).bild, 'Testbild')); } catch (x) { probe.replaceChildren(); fehler(x); } k.disabled = false; }), senden('Speichern'))), probe]
+§16323 0
+Bilder', 'Malt Bilder im Chat mit FLUX über Cloudflare. Gratis sind rund 90 Bilder am Tag. Das große Modell muss dafür an sein, es übersetzt den Wunsch und lehnt Unpassendes ab.', bildFeld()),
+        karte('
+§16558 0
+. Bei Groq nimmt „Schnell“ GPT-OSS 20B, „Nachdenken“ GPT-OSS 120B und „Mittel“ das Modell unten
+§§package.json 1e75eb242742557946744c69d7ac317d90b9d521
+§39 1
+9

@@ -1,0 +1,14 @@
+{
+  "name": "ayvo-ki",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Ayvo KI: eigenes neuronales Netz, trainierbarer Wissensspeicher, Chat, Admin-Panel und API",
+  "engines": { "node": ">=22" },
+  "scripts": { "build": "node scripts/pdf-holen.js && node scripts/trainieren.js", "start": "node server.js", "test": "node --test test/*.test.js", "check": "node scripts/check.js" },
+  "dependencies": { "@vercel/blob": "3.0.1", "@vercel/schedules": "0.1.0" },
+  "overrides": { "@vercel/schedules": { "@vercel/oidc": "6.0.8" } },
+  "devDependencies": {
+    "@langle/de": "2026.1218.0", "@langle/de-en": "2026.1223.0", "@langle/de-es": "2026.1223.1", "@langle/de-fr": "2026.1223.1", "@langle/en-de": "2026.1223.1",
+    "i18n-cities": "1.3.0", "mdn-data": "2.39.0", "pdfjs-dist": "6.5.438", "world-countries": "5.1.0"
+  }
+}

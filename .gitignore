@@ -1,0 +1,11 @@
+node_modules/
+modell/
+data/
+.env
+web/*.mjs
+.vercel
+.env*
+
+.vercel
+.env*
+.claude/
