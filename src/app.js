@@ -131,7 +131,8 @@ async function beantworte(d, frage, verlauf, stueck, { weiter = false, modus = '
   if (start) return a;
   if (!f && sucht) f = await sucht;
   if (f) { offen(frage); return { ...a, antwort: internet.antwort(f), quelle: 'internet', link: f.url }; }
-  offen(frage); return a;
+  /* Weiß Ayvo nichts, bekommt man eine fertige Google-Suche zum Anklicken. Die Ergebnisse liest Ayvo nicht. */
+  offen(frage); return a.quelle === 'keine' && !a.aktion ? { ...a, antwort: `${a.antwort}\n\nBei Google suchen: https://www.google.com/search?${new URLSearchParams({ q: frage.slice(0, 200) })}` } : a;
 }
 const quellen = l => l.map(({ titel, url }) => ({ titel, url }));
 /* Fotos, Videobilder und Dateien sieht sich immer das große Modell an */
