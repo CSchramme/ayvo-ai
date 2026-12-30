@@ -7,7 +7,7 @@ function el(art, eig = {}, ...kinder) {
   for (const [k, v] of Object.entries(eig)) if (v !== undefined && v !== null) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v);
   e.append(...kinder.flat().filter(k => k !== null && k !== undefined && k !== false)); return e;
 }
-const BILD = { plus: 'M12 5v14M5 12h14', lupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', leiste: 'M4 5h16v14H4zM9.5 5v14', pfeil: 'M5 12h14M13 6l6 6-6 6', hoch: 'M12 19V5M6 11l6-6 6 6', muell: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', kopie: 'M9 9h11v11H9zM5 15H4V4h11v1', schild: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', laden: 'M12 4v11M7 11l5 5 5-5M5 20h14', weg: 'M6 6l12 12M18 6L6 18', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.500v.5', stift: 'M4 20l4-1L20 7l-3-3L5 16z', klammer: 'M20 11.500l-8.500 8.200a5 5 0 0 1-7-7.200L13 4.200a3.400 3.400 0 0 1 4.800 4.800l-8.300 8.200a1.700 1.700 0 0 1-2.400-2.400l7.700-7.600', datei: 'M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6', ton: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4', video: 'M4 6h11v12H4zM15 10l5-3v10l-5-3', bild: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15.500 9v.1' };
+const BILD = { ton: 'M4 9h4l5-4v14l-5-4H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', plus: 'M12 5v14M5 12h14', lupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', leiste: 'M4 5h16v14H4zM9.5 5v14', pfeil: 'M5 12h14M13 6l6 6-6 6', hoch: 'M12 19V5M6 11l6-6 6 6', muell: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', kopie: 'M9 9h11v11H9zM5 15H4V4h11v1', schild: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', laden: 'M12 4v11M7 11l5 5 5-5M5 20h14', weg: 'M6 6l12 12M18 6L6 18', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.500v.5', stift: 'M4 20l4-1L20 7l-3-3L5 16z', klammer: 'M20 11.500l-8.500 8.200a5 5 0 0 1-7-7.200L13 4.200a3.400 3.400 0 0 1 4.800 4.800l-8.300 8.200a1.700 1.700 0 0 1-2.400-2.400l7.700-7.600', datei: 'M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6', ton: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4', video: 'M4 6h11v12H4zM15 10l5-3v10l-5-3', bild: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15.500 9v.1' };
 function bild(n) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', BILD[n]); s.append(p); return s; }
 let hinweisUhr; function hinweis(t) { const h = $('#hinweis'); h.textContent = t; h.classList.add('an'); clearTimeout(hinweisUhr); hinweisUhr = setTimeout(() => h.classList.remove('an'), 3800); }
 async function ruf(pfad, daten) {
@@ -106,6 +106,17 @@ function klebe(a, b) { b = b.replace(/^\s*```[^\n]*\n/, ''); for (let n = Math.m
 /* Mitlernen: Der Admin übernimmt eine Antwort des großen Modells mit einem Klick, danach kommt sie ohne Limit aus dem eigenen Wissen.
    Nachfragen wie "und warum?" versteht später niemand allein, darum fragt Ayvo dort zuerst nach der vollen Frage. */
 const NACHFRAGE = /^(und|auch|oder|aber|noch|nochmal|mehr|weiter|warum|wieso|ja|nein|ok|okay)\b|\b(das|dies\w*|davon|damit|dazu|daran|darin|es|ihn|sie|ihm|ihr)\b/i;
+/* Antwort vorlesen. Noch einmal tippen hält an. */
+let spielt = null;
+async function vorlesen(text, stimme) {
+  const lief = spielt; if (lief) { lief.ton.pause(); URL.revokeObjectURL(lief.ton.src); spielt = null; if (lief.text === text && lief.stimme === stimme) return; }
+  const ton = new Audio(), jetzt = spielt = { ton, text, stimme };
+  try {
+    const r = await fetch('/api/sprich', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: text.slice(0, 8000), stimme }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || 'Vorlesen ging nicht.');
+    const b = await r.blob(); if (spielt !== jetzt) return; ton.src = URL.createObjectURL(b); await ton.play();
+  } catch (e) { if (spielt === jetzt) { spielt = null; hinweis(e.name === 'Error' ? e.message : 'Den Ton konnte ich nicht abspielen.'); } }
+}
 function lerne(m, i, alle) {
   if (!m.lernbar || !App.status?.admin || !alle) return null; const f = alle[i - 1]?.content || '', box = el('span.lerne');
   const fertig = () => box.replaceChildren(el('span.gut', {}, 'Im Wissen'), m.gelernt !== true && el('button', { onclick: async e => { e.currentTarget.disabled = true; try { await ruf('/api/admin/loeschen', { id: m.gelernt }); m.gelernt = undefined; sichern(); start(); hinweis('Wieder vergessen'); } catch (x) { hinweis(x.message); start(); } } }, 'Rückgängig') || '');
@@ -128,7 +139,7 @@ function nachricht(m, i, alle) {
   if (m.role === 'user') return el('div.ich', {}, m.teile && Ablage.zeige(m), m.content && el('p', {}, m.content));
   if (m.bild) return el('div.ki', {}, el('img', { src: '/geist.svg', alt: 'Ayvo', width: 26, height: 23 }), el('div', {}, el('p', {}, m.content), Bilder.zeige(m.bild, alle?.[i - 1]?.content || 'Bild')));
   const h = herkunft(m.content, m.quellen);
-  return el('div.ki', {}, el('img', { src: '/geist.svg', alt: 'Ayvo', width: 26, height: 23 }), el('div', {}, ...Dateien.schoen(h.rein, { adresse: n => `/ansicht#${App.chat.id}/${i}/${n}`, zip: /\bzip\b/i.test(alle?.[i - 1]?.content) }), m.offen && el('button.knopf', { onclick: () => weiter(m) }, 'Weiterschreiben'), m.gekuerzt && el('small.auszug', {}, 'Die Datei ist lang. Ich habe den Anfang und die passenden Stellen gelesen, nicht alles.'), el('div.fuss', {}, el('button.nackt', { ariaLabel: 'Antwort kopieren', onclick: () => kopiere(h.rein) }, bild('kopie')), h.knopf, h.zeige, lerne(m, i, alle))));
+  return el('div.ki', {}, el('img', { src: '/geist.svg', alt: 'Ayvo', width: 26, height: 23 }), el('div', {}, ...Dateien.schoen(h.rein, { adresse: n => `/ansicht#${App.chat.id}/${i}/${n}`, zip: /\bzip\b/i.test(alle?.[i - 1]?.content) }), m.offen && el('button.knopf', { onclick: () => weiter(m) }, 'Weiterschreiben'), m.gekuerzt && el('small.auszug', {}, 'Die Datei ist lang. Ich habe den Anfang und die passenden Stellen gelesen, nicht alles.'), el('div.fuss', {}, el('button.nackt', { ariaLabel: 'Antwort kopieren', onclick: () => kopiere(h.rein) }, bild('kopie')), ...(App.status?.stimmen || []).map(s => el('button.nackt.vorlesen', { ariaLabel: 'Vorlesen mit ' + s.name, title: 'Vorlesen mit ' + s.name, onclick: () => vorlesen(h.rein, s.nr) }, bild('ton'), s.nr === 2 && '2')), h.knopf, h.zeige, lerne(m, i, alle))));
 }
 /* Was gerade passiert, meldet der Server vor der Antwort */
 const ZUSTAND = { denken: 'Denkt gründlich nach', bild: 'Malt dein Bild', netz: 'Sucht im Internet', anhang: 'Schaut sich deinen Anhang an', ton: 'Hört sich den Ton an' };

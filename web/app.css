@@ -236,3 +236,5 @@ iframe{flex:1;border:0;width:100%;min-height:0;background:#fff}
 .zwei>.karte{margin-top:0}
 
 .reiter{flex-wrap:wrap;overflow-x:visible}
+
+.fuss .vorlesen{grid-auto-flow:column;gap:2px;width:auto;min-width:30px;padding:0 6px}

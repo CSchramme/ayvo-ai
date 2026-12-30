@@ -1,7 +1,7 @@
 'use strict';
 /* Alle Seiten und Schnittstellen der Ayvo KI */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const hirn = require('./hirn'), sp = require('./speicher'), an = require('./anmeldung'), gross = require('./gross'), lernen = require('./lernen'), internet = require('./internet'), auto = require('./auto'), dauer = require('./dauer'), bild = require('./bild'), web = require('./websuche'), anhang = require('./anhang'), { norm } = require('./text');
+const hirn = require('./hirn'), sp = require('./speicher'), an = require('./anmeldung'), gross = require('./gross'), lernen = require('./lernen'), internet = require('./internet'), auto = require('./auto'), dauer = require('./dauer'), bild = require('./bild'), web = require('./websuche'), anhang = require('./anhang'), stimme = require('./stimme'), { norm } = require('./text');
 const WEB = path.join(__dirname, '..', 'web'), TYP = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml' };
 const DATEIEN = Object.fromEntries(fs.readdirSync(WEB).map(f => ['/' + f, { b: fs.readFileSync(path.join(WEB, f)), t: TYP[path.extname(f)] + '; charset=utf-8' }]));
 const KOPF = {
@@ -197,6 +197,15 @@ const ADMIN = {
     const neu = typeof b.key === 'string' ? b.key.trim() : ''; if (neu && !/^tvly-[\w-]{10,200}$/.test(neu)) throw new Halt(400, 'Der Schlüssel von Tavily beginnt mit „tvly-“.'); const key = neu || d.netz.key;
     if (b.an === true && !key) throw new Halt(400, 'Trag den Schlüssel von Tavily ein.'); d.netz = { frei: b.frei !== false, an: b.an === true, key, limit: grenze(b.limit, 33, 1, 5000) }; log(d, 'Suche im Internet ' + (b.frei !== false || b.an === true ? 'eingeschaltet' : 'ausgeschaltet')); return {};
   }),
+  async stimmen() { const s = (await sp.hole(true)).stimme; if (!s.key) throw new Halt(400, 'Speichere zuerst den Schlüssel.'); try { return { stimmen: await stimme.liste(s.key) }; } catch (e) { throw new Halt(502, e.message); } },
+  async stimme(b) {
+    const alt = (await sp.hole(true)).stimme, neu = typeof b.key === 'string' ? b.key.trim() : ''; if (neu && !/^[\x21-\x7e]{20,200}$/.test(neu)) throw new Halt(400, 'Der Schlüssel sieht nicht richtig aus.');
+    const key = neu || alt.key; if (!key) throw new Halt(400, 'Trag den Schlüssel von ElevenLabs ein.');
+    let alle; try { alle = await stimme.liste(key); } catch (e) { throw new Halt(502, e.message); }
+    const wahl = (w, sonst) => w === undefined ? sonst : w ? alle.find(v => v.id === w) || (() => { throw new Halt(400, 'Diese Stimme gibt es in deinem Konto nicht.'); })() : null;
+    const eins = wahl(b.eins, alt.eins) || alle[0] || null, zwei = wahl(b.zwei, alt.zwei);
+    return sp.aendere(d => { d.stimme = { ...d.stimme, an: b.an !== false, key, eins, zwei, limit: grenze(b.limit, 5000, 100, 1e6) }; log(d, 'Vorlesen ' + (b.an !== false ? 'eingerichtet' : 'ausgeschaltet')); return {}; });
+  },
   async netztest() { const d = await sp.hole(true); try { const { funde } = await web.suche(d.netz, 'Wetter Berlin heute'); frei.netz++; return { funde: quellen(funde) }; } catch (e) { throw new Halt(502, e.message); } },
   async bildtest() { const d = await sp.hole(true); try { const b = await bild.male(d.bild, 'A small friendly white ghost with sunglasses waving, dark background, soft golden light, clean 3D illustration'); frei.bild++; return { bild: b }; } catch (e) { throw new Halt(502, e.message); } },
   async grosstest() { const d = await sp.hole(true); if (!d.gross.url) throw new Halt(400, 'Speichere zuerst eine Adresse.'); const hallo = g => gross.frage({ ...g, ersatz: false }, 'Sag in einem Satz Hallo.', [], [], null, { sofort: true }), mehr = gross.modelle({ ...d.gross, ersatz: true }).filter(m => m !== d.gross.modell);
@@ -205,7 +214,7 @@ const ADMIN = {
 async function uebersicht() {
   if (merke.size) await sp.aendere(einsortieren); await buche(true);
   const d = await sp.hole(true), m = hirn.meta();
-  return { startwissen: m.antworten, bereiche: m.bereiche, parameter: m.parameter, proben: m.proben, verlauf: m.verlauf, eigene: d.eintraege.length, gelernt: d.eintraege.filter(e => e.live).length, ...lernen.zahlen(d), autos: d.eintraege.filter(e => e.auto).length, auto: auto.lage(d.gross, d.dauer), dauer: dauer.lage(d.dauer), eintraege: [...d.eintraege.filter(e => e.leer).slice(-100), ...d.eintraege.filter(e => !e.leer).slice(-300).reverse()].map(({ live: l, ...e }) => ({ ...e, live: !!l })), offen: [...d.offen].sort((a, b) => b.n - a.n).slice(0, 100), schluessel: d.schluessel.map(k => ({ id: k.id, name: k.name, anfang: k.anfang, am: k.am, limit: k.limit, tag: k.tag || 0, gross: k.gross !== false, an: k.an !== false, trotz: !!k.trotz, lernen: !!k.lernen, zeigbar: !!k.zu, heute: schluesselHeute(k), grossHeute: k.nutzung?.tag === tagHeute() ? k.nutzung.gross : 0, gesamt: k.nutzung?.gesamt || 0, zuletzt: k.nutzung?.am })), sperre: d.sperre, ansage: d.ansage, internet: d.internet, netz: { frei: d.netz.frei !== false, an: d.netz.an, limit: d.netz.limit, hatKey: !!d.netz.key, heute: netzHeute(d), gesamt: d.nutzung.netz || 0 }, gross: { ...d.gross, key: undefined, hatKey: !!d.gross.key, ersatzModell: gross.ersatzVon(d.gross) }, bild: { frei: d.bild.frei !== false, an: d.bild.an, konto: d.bild.konto, limit: d.bild.limit, hatKey: !!d.bild.key, heute: bildHeute(d), gesamt: d.nutzung.bild || 0 }, trainings: [...d.trainings].reverse(), log: [...d.log].reverse().slice(0, 100), nutzung: { ...d.nutzung, heute: d.nutzung.tag === tagHeute() ? d.nutzung.heute : 0 }, namen: hirn.BEREICHE, speicher: sp.imBlob() || !process.env.VERCEL };
+  return { startwissen: m.antworten, bereiche: m.bereiche, parameter: m.parameter, proben: m.proben, verlauf: m.verlauf, eigene: d.eintraege.length, gelernt: d.eintraege.filter(e => e.live).length, ...lernen.zahlen(d), autos: d.eintraege.filter(e => e.auto).length, stimme: { an: d.stimme.an, hatKey: !!d.stimme.key, eins: d.stimme.eins, zwei: d.stimme.zwei, limit: d.stimme.limit, heute: d.stimme.tag === tagHeute() ? d.stimme.heute : 0 }, auto: auto.lage(d.gross, d.dauer), dauer: dauer.lage(d.dauer), eintraege: [...d.eintraege.filter(e => e.leer).slice(-100), ...d.eintraege.filter(e => !e.leer).slice(-300).reverse()].map(({ live: l, ...e }) => ({ ...e, live: !!l })), offen: [...d.offen].sort((a, b) => b.n - a.n).slice(0, 100), schluessel: d.schluessel.map(k => ({ id: k.id, name: k.name, anfang: k.anfang, am: k.am, limit: k.limit, tag: k.tag || 0, gross: k.gross !== false, an: k.an !== false, trotz: !!k.trotz, lernen: !!k.lernen, zeigbar: !!k.zu, heute: schluesselHeute(k), grossHeute: k.nutzung?.tag === tagHeute() ? k.nutzung.gross : 0, gesamt: k.nutzung?.gesamt || 0, zuletzt: k.nutzung?.am })), sperre: d.sperre, ansage: d.ansage, internet: d.internet, netz: { frei: d.netz.frei !== false, an: d.netz.an, limit: d.netz.limit, hatKey: !!d.netz.key, heute: netzHeute(d), gesamt: d.nutzung.netz || 0 }, gross: { ...d.gross, key: undefined, hatKey: !!d.gross.key, ersatzModell: gross.ersatzVon(d.gross) }, bild: { frei: d.bild.frei !== false, an: d.bild.an, konto: d.bild.konto, limit: d.bild.limit, hatKey: !!d.bild.key, heute: bildHeute(d), gesamt: d.nutzung.bild || 0 }, trainings: [...d.trainings].reverse(), log: [...d.log].reverse().slice(0, 100), nutzung: { ...d.nutzung, heute: d.nutzung.tag === tagHeute() ? d.nutzung.heute : 0 }, namen: hirn.BEREICHE, speicher: sp.imBlob() || !process.env.VERCEL };
 }
 async function training(res) {
   const d = await sp.hole(true); if (!d.eintraege.some(e => e.antwort)) throw new Halt(400, 'Trag zuerst eine Antwort ein, dann kann ich lernen.');
@@ -267,7 +276,7 @@ async function seite(req, res) {
   if (p.startsWith('/api/v1/')) return v1(req, res, p);
   /* Ab hier nur Aufrufe von der eigenen Seite */
   const o = req.headers.origin; if (!GET && (!o || (() => { try { return new URL(o).host; } catch { return ''; } })() !== req.headers.host)) throw new Halt(403, 'Fremde Seite.');
-  if (p === '/api/status' && GET) { const admin = an.istAdmin(req), d = await sp.hole(admin), m = hirn.meta(); return json(res, 200, { admin, ...(admin && { arbeit: lernen.zahlen(d) }), antworten: m.antworten, version: m.version, modi: !!(d.gross.an && d.gross.url), bild: bildAn(d), netz: netzAn(d), hoeren: anhang.kannHoeren(d.gross), sperre: d.sperre.an ? { titel: d.sperre.titel, text: d.sperre.text } : null, ansage: d.ansage.an ? { art: d.ansage.art, text: d.ansage.text } : null }); }
+  if (p === '/api/status' && GET) { const admin = an.istAdmin(req), d = await sp.hole(admin), m = hirn.meta(); return json(res, 200, { admin, ...(admin && { arbeit: lernen.zahlen(d) }), antworten: m.antworten, version: m.version, modi: !!(d.gross.an && d.gross.url), bild: bildAn(d), netz: netzAn(d), hoeren: anhang.kannHoeren(d.gross), stimmen: stimme.stimmen(d.stimme), sperre: d.sperre.an ? { titel: d.sperre.titel, text: d.sperre.text } : null, ansage: d.ansage.an ? { art: d.ansage.art, text: d.ansage.text } : null }); }
   if (p === '/api/chat' && !GET) {
     const wer = an.ip(req); if (an.zuViel('c' + wer, 20, 60e3) || an.zuViel('t' + wer, 500, 864e5)) throw new Halt(429, 'Das waren viele Fragen. Warte kurz und versuch es noch einmal.');
     const b = await koerper(req, 4.4e6), admin = an.istAdmin(req), d = await sp.hole(admin && 10e3); if (d.sperre.an && !admin) throw new Halt(503, d.sperre.titel);
@@ -287,6 +296,17 @@ async function seite(req, res) {
     const wer = an.ip(req), admin = an.istAdmin(req), d = await sp.hole(); if (d.sperre.an && !admin) throw new Halt(503, d.sperre.titel);
     if (an.zuViel('h' + wer, 6, 60e3) || an.zuViel('ht' + wer, admin ? 200 : 20, 864e5)) throw new Halt(429, 'Das war viel Ton. Warte etwas und versuch es noch einmal.'); if (!anhang.kannHoeren(d.gross)) throw new Halt(503, 'Zuhören ist nicht eingerichtet.');
     const ton = await roh(req, 4.3e6); try { return json(res, 200, { text: await anhang.hoere(d.gross, ton) }); } catch (e) { console.error('[hoeren]', e.message); throw new Halt(e.anhang ? 400 : 502, e.anhang ? e.message : 'Den Ton konnte ich gerade nicht verstehen.'); }
+  }
+  /* Text vorlesen lassen. Grenzen je Besucher und je Tag, damit niemand das Guthaben leerräumt. */
+  if (p === '/api/sprich' && !GET) {
+    const wer = an.ip(req), admin = an.istAdmin(req), b = await koerper(req, 20e3), d = await sp.hole(10e3); if (d.sperre.an && !admin) throw new Halt(503, d.sperre.titel);
+    if (an.zuViel('v' + wer, 6, 60e3) || an.zuViel('vt' + wer, admin ? 300 : 30, 864e5)) throw new Halt(429, 'Das war viel Vorlesen. Warte etwas und versuch es noch einmal.');
+    const s = d.stimme, v = b.stimme === 2 ? s.zwei : s.eins; if (!stimme.stimmen(s).length || !v) throw new Halt(503, 'Vorlesen ist nicht eingerichtet.');
+    const t = stimme.sprechbar(text(b.text, 8000, 'Der Text')); if (!t) throw new Halt(400, 'Hier gibt es nichts vorzulesen.');
+    /* Erst zählen, dann sprechen: so hält die Tagesgrenze auch bei gleichzeitigen Aufrufen */
+    await sp.aendere(n => { const x = n.stimme, heute = x.tag === tagHeute() ? x.heute : 0; if (heute + t.length > x.limit) throw new Halt(429, 'Für heute ist genug vorgelesen. Morgen geht es weiter.'); x.tag = tagHeute(); x.heute = heute + t.length; });
+    let ton; try { ton = await stimme.sprich(s.key, v.id, t); } catch (e) { console.error('[stimme]', e.message); throw new Halt(502, e.message); }
+    res.setHeader('Content-Type', 'audio/mpeg'); res.setHeader('Cache-Control', 'no-store'); return res.end(ton);
   }
   if (p === '/api/admin/login' && !GET) {
     const b = await koerper(req, 2000); if (!an.eingerichtet()) throw new Halt(503, 'Es ist noch kein Admin-Passwort eingerichtet.');

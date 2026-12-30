@@ -11,6 +11,10 @@ Eigene, selbst trainierbare KI im Ayvo-Design: Chat, Admin-Panel (Steuerzentrale
 - Alles lässt sich im Admin-Panel unter „Funktionen“ abschalten.
 - Erste Einrichtung auf Vercel: `node scripts/vercel-einrichten.js`, dann `vercel deploy --prod`.
 
+## Vorlesen mit ElevenLabs
+
+Im Admin-Panel unter „Sprache“ den API-Schlüssel von elevenlabs.io eintragen (Rechte „Text to Speech“ und „Voices lesen“), dann Haupt- und Zweitstimme wählen. Unter jeder Antwort erscheint ein Knopf je Stimme. Die Tagesgrenze schützt das Guthaben. Der vorgelesene Text geht an ElevenLabs.
+
 ## So denkt Ayvo
 1. **Eigenes Wissen:** Antworten, die du im KI-Labor trainiert hast, kommen immer zuerst.
 2. **Rechner:** Mathe, Prozente, Einheiten und Datum werden ausgerechnet.

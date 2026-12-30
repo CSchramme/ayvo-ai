@@ -11,10 +11,10 @@ test.after(() => { srv.closeAllConnections(); srv.close(); });
 test('Seite, Sicherheits-Köpfe, keine Interna', async () => {
   const r = await ruf('/'); assert.equal(r.s, 200); for (const k of ['content-security-policy', 'strict-transport-security', 'permissions-policy', 'cross-origin-opener-policy', 'cross-origin-embedder-policy', 'cross-origin-resource-policy', 'x-content-type-options']) assert.ok(r.h.get(k), k);
   for (const p of ['/../package.json', '/%2e%2e/src/app.js', '/src/app.js', '/.env', '/data/secret.key', '/__proto__', '/constructor']) assert.equal((await ruf(p)).s, 404, p);
-  assert.deepEqual(Object.keys((await ruf('/api/status')).j).sort(), ['admin', 'ansage', 'antworten', 'bild', 'hoeren', 'modi', 'netz', 'sperre', 'version']);
+  assert.deepEqual(Object.keys((await ruf('/api/status')).j).sort(), ['admin', 'ansage', 'antworten', 'bild', 'hoeren', 'modi', 'netz', 'sperre', 'stimmen', 'version']);
 });
 test('Admin nur mit Anmeldung, fremde Seiten draußen', async () => {
-  for (const w of ['wissen', 'schnell', 'nachschlagen', 'leere', 'loeschen', 'offen', 'schluessel', 'schluesselweg', 'sperre', 'ansage', 'gross', 'grosstest', 'bild', 'bildtest', 'netz', 'netztest', 'internet', 'internetschalter', 'training']) assert.equal((await ruf('/api/admin/' + w, {})).s, 401, w);
+  for (const w of ['wissen', 'schnell', 'nachschlagen', 'leere', 'loeschen', 'offen', 'schluessel', 'schluesselweg', 'sperre', 'ansage', 'gross', 'grosstest', 'bild', 'bildtest', 'netz', 'netztest', 'stimme', 'stimmen', 'internet', 'internetschalter', 'training']) assert.equal((await ruf('/api/admin/' + w, {})).s, 401, w);
   assert.equal((await ruf('/api/admin/daten')).s, 401); assert.equal((await ruf('/api/admin/export')).s, 401);
   assert.equal((await ruf('/api/admin/daten', undefined, { cookie: 'ayvo_ki=9999999999999.abc.AAAA' })).s, 401);
   assert.equal((await ruf('/api/admin/login', { passwort: 'nur-fuer-tests' }, { origin: 'https://boese.example' })).s, 403);

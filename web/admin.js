@@ -3,7 +3,7 @@
 window.Admin = (() => {
   let d = null, reiter = 'uebersicht', bearbeite = null, neuerKey = null;
   const offen = new Set();
-  const REITER = { uebersicht: 'Übersicht', funktionen: 'Funktionen', wissen: 'Wissen', schluessel: 'API-Schlüssel', sperren: 'Sperren & Ankündigung', logs: 'Logs' };
+  const REITER = { uebersicht: 'Übersicht', funktionen: 'Funktionen', sprache: 'Sprache', wissen: 'Wissen', schluessel: 'API-Schlüssel', sperren: 'Sperren & Ankündigung', logs: 'Logs' };
   const NAMEN = { ayvo: 'Ayvo', smarthome: 'Smart Home', alltag: 'Alltag', schreiben: 'Schreiben', lernen: 'Lernen', kochen: 'Kochen', gesundheit: 'Gesundheit', technik: 'Technik', programmieren: 'Programmieren', geld: 'Geld', smalltalk: 'Smalltalk', englisch: 'Englisch', franzoesisch: 'Französisch', spanisch: 'Spanisch', deutsch: 'Deutsch', artikel: 'der, die, das', stadt: 'Städte', css: 'CSS', element: 'Chemie', http: 'HTTP-Codes', laender: 'Länder' };
   const z = n => Number(n).toLocaleString('de-DE'), zeit = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }), pro = x => Math.round(x * 100) + ' %';
   const karte = (titel, text, ...k) => el('section.karte', {}, el('h2', {}, titel), text && el('p', {}, text), ...k);
@@ -55,6 +55,21 @@ window.Admin = (() => {
       el('div.reihe', {}, test('Testbild malen', 'bildtest', probe, 'Malt.', r => Bilder.karte(r.bild, 'Testbild'))), probe,
       eigen('bilder', el('p', {}, 'FLUX über Cloudflare, rund 90 Bilder am Tag gratis.'),
         formular(f => speichern('bild', { ...f, frei: b.frei, an: !!f.an }), schalter('an', 'Cloudflare benutzen', b.an), feld('Konto-ID von Cloudflare', el('input', { name: 'konto', maxLength: 32, autocomplete: 'off', value: b.konto })), geheim(b.hatKey ? 'API-Token (gespeichert, leer lassen zum Behalten)' : 'API-Token mit dem Recht „Workers AI“', 300), zahlFeld('Höchstens Bilder am Tag', b.limit, 5000), el('div.reihe.rechts', {}, senden('Speichern')))));
+  }
+  /* Sprach-Hub: ElevenLabs verbinden, Haupt- und Zweitstimme wählen */
+  let stimmListe = null;
+  function sprachKarte() {
+    const s = d.stimme, wahl = (name, titel, gewaehlt, leer) => feld(titel, el('select', { name }, leer && el('option', { value: '' }, leer), ...(stimmListe || [gewaehlt].filter(Boolean)).map(v => el('option', { value: v.id, selected: v.id === gewaehlt?.id }, v.name))));
+    const laden = async () => { stimmListe = (await ruf('/api/admin/stimmen', {})).stimmen; zeichne(); };
+    if (s.hatKey && !stimmListe) laden().catch(e => { stimmListe = []; fehler(e); });
+    return karte('Sprach-Hub', 'Ayvo liest Antworten mit Stimmen von ElevenLabs vor. Im Chat erscheint unter jeder Antwort ein Knopf je Stimme.',
+      formular(async f => { await speichern('stimme', { ...f, an: !!f.an }); stimmListe = null; zeichne(); },
+        geheim(s.hatKey ? 'Schlüssel von ElevenLabs (gespeichert, leer lassen zum Behalten)' : 'Schlüssel von ElevenLabs', 200),
+        s.hatKey && wahl('eins', 'Hauptstimme', s.eins), s.hatKey && wahl('zwei', 'Zweitstimme', s.zwei, 'Keine'),
+        schalter('an', 'Vorlesen im Chat', s.hatKey ? s.an : true),
+        zahlFeld('Höchstens Zeichen am Tag', s.limit, 1000000),
+        el('p', {}, `Heute ${z(s.heute)} von ${z(s.limit)} Zeichen.`),
+        el('div.reihe.rechts', {}, s.hatKey && s.an && s.eins && knopf('Hauptstimme testen', () => vorlesen('Hallo, ich bin Ayvo.', 1)), s.hatKey && s.an && s.zwei && knopf('Zweitstimme testen', () => vorlesen('Hallo, ich bin Ayvo.', 2)), senden(s.hatKey ? 'Speichern' : 'Verbinden'))));
   }
   function selbstKarte() {
     const x = d.dauer, l = x.lage, extra = x.an && x.hatKey, wer = l && [l.schrieb && 'geschrieben von ' + l.schrieb, l.pruefte && 'geprüft von ' + l.pruefte].filter(Boolean).join(', ');
@@ -112,6 +127,7 @@ window.Admin = (() => {
         karte('Quellen', 'Diese Daten sind frei nutzbar, wenn man die Quelle nennt.', el('p', {}, 'Wörterbücher: Wiktionary über Langle (CC BY-SA 4.0). Städte: GeoNames (CC BY 4.0). Länder: mledoze/countries (ODbL). CSS: MDN (CC0).'))];
     },
     funktionen: () => [el('div.zwei', {}, el('div', {}, internetKarte(), selbstKarte()), el('div', {}, bilderKarte(), grossKarte()))],
+    sprache: () => [sprachKarte()],
     wissen() {
       const e = bearbeite || {}, balken = el('i'), stand = el('p', { role: 'status' }), t = d.trainings[0];
       if (t) stand.textContent = `Letztes Training ${zeit(t.am)}: ${z(t.eintraege)} Antworten, Treffer vorher ${pro(t.vorher)}, nachher ${pro(t.nachher)}.`; else stand.textContent = 'Noch kein eigenes Training.';
